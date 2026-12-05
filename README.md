@@ -4,6 +4,12 @@
 
 Index poker hands from Pokerchain into PostgreSQL for statistical analysis and randomness verification.
 
+**Explainer (79 s, silent, captions on screen)**
+
+![The indexer reads blocks from a Pokerchain node, stores hands, actions, sessions and bank transfers in PostgreSQL, keeps only cards shown at the table, and serves the data over REST and GraphQL](https://github.com/block52/indexer/blob/pr-screenshots/explainers/indexer-overview.gif?raw=true)
+
+[Full-quality MP4](https://github.com/block52/indexer/blob/pr-screenshots/explainers/indexer-overview.mp4)
+
 ## Overview
 
 A standalone Go indexer that fetches poker hand events from any Pokerchain node and stores them in PostgreSQL for statistical analysis.
