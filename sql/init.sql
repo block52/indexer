@@ -99,6 +99,20 @@ CREATE INDEX IF NOT EXISTS idx_revealed_cards_card ON revealed_cards(card);
 CREATE INDEX IF NOT EXISTS idx_revealed_cards_game_hand ON revealed_cards(game_id, hand_number);
 CREATE INDEX IF NOT EXISTS idx_revealed_cards_block_height ON revealed_cards(block_height);
 
+-- One physical card is dealt at most once per hand, board or hole. The unique
+-- index is what makes the indexer's ON CONFLICT DO NOTHING inserts skip
+-- repeats (indexer#32). The DELETE self-heals a database that was written
+-- before the index existed, so this file stays safe to re-apply; it is a
+-- no-op on a healthy database (full cleanup: sql/13-dedupe-revealed-cards.sql).
+DELETE FROM revealed_cards a
+USING revealed_cards b
+WHERE a.id > b.id
+  AND a.game_id = b.game_id
+  AND a.hand_number = b.hand_number
+  AND a.card = b.card;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_revealed_cards_hand_card
+    ON revealed_cards (game_id, hand_number, card);
+
 -- ============================================
 -- Views for Analysis
 -- ============================================
