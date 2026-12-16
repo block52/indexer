@@ -579,6 +579,16 @@ func (idx *Indexer) checkAndHandleShowdown(gameID string, blockHeight int64, blo
 		return nil
 	}
 
+	// A showdown block carries one show/muck/fold action per player and this
+	// runs for each of them; without this guard every action re-inserted the
+	// hand's full board (indexer#32). Same key as processNewEvent, so a hand
+	// end-processed by either path is skipped by the other.
+	key := fmt.Sprintf("%s/%d", gameID, gameState.HandNumber)
+	if idx.seenHandEnds[key] {
+		return nil
+	}
+	idx.seenHandEnds[key] = true
+
 	if err := idx.recordHandResult(gameID, gameState.HandNumber, blockHeight, normalizeCards(gameState.CommunityCards),
 		len(gameState.Winners), shownHoleCards(gameState.Players), ""); err != nil {
 		return err
