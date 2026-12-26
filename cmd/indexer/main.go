@@ -302,6 +302,13 @@ func runContinuous(db *sql.DB, baseConfig Config, loopDelay int) {
 // refreshPlayerStats rebuilds the aggregate player_stats table and recomputes
 // VIP tiers from the raw player_actions/player_sessions the indexer just wrote.
 func refreshPlayerStats(db *sql.DB) {
+	// Tournament-directed tables seat players without MsgJoinGame, so their
+	// sessions are derived from hand_players instead of join/leave events
+	// (sql/14-derived-sessions.sql, indexer#35). Derive before aggregating so
+	// the stats see them.
+	if _, err := db.Exec("SELECT sync_derived_sessions()"); err != nil {
+		log.Printf("Warning: sync_derived_sessions failed: %v", err)
+	}
 	if _, err := db.Exec("SELECT refresh_all_player_stats()"); err != nil {
 		log.Printf("Warning: refresh_all_player_stats failed: %v", err)
 		return
