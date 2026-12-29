@@ -179,10 +179,13 @@ BEGIN
     WHERE player_address = p_address;
 
     -- Session totals (micro-USDC; SUM skips the NULL cash-outs of open
-    -- sessions). Longest session only counts closed sessions.
+    -- sessions). Longest session only counts closed sessions. Money counts
+    -- only event-recorded sessions: derived tournament sessions mirror
+    -- tournament_entries, which tournament_totals below already adds —
+    -- summing both counted MTT money twice (indexer#39).
     SELECT
-        COALESCE(SUM(buy_in_amount), 0) as total_buy_in,
-        COALESCE(SUM(cash_out_amount), 0) as total_cash_out,
+        COALESCE(SUM(buy_in_amount) FILTER (WHERE source = 'event'), 0) as total_buy_in,
+        COALESCE(SUM(cash_out_amount) FILTER (WHERE source = 'event'), 0) as total_cash_out,
         COALESCE(MAX(leave_block - join_block), 0) as longest_session
     INTO session_totals
     FROM player_sessions

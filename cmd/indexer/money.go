@@ -177,10 +177,21 @@ func (idx *Indexer) recordTournamentFinished(attrs map[string]string, height int
 		return fmt.Errorf("no tournament_id")
 	}
 	for _, p := range placePayouts(attrs) {
+		// One registration per result (indexer#38): a re-entry player appears
+		// once per entry in the results, and updating every payout-NULL
+		// registration wrote their best payout onto all of them. Results come
+		// best-first (placePayouts sorts by place) and later registrations
+		// outlast earlier ones, so each result lands on the latest
+		// still-open registration.
 		if _, err := idx.db.Exec(`
 			UPDATE tournament_entries
 			SET place = $1, payout = $2, payout_block = $3
-			WHERE tournament_id = $4 AND player_address = $5 AND payout IS NULL
+			WHERE id = (
+				SELECT id FROM tournament_entries
+				WHERE tournament_id = $4 AND player_address = $5 AND payout IS NULL
+				ORDER BY registered_block DESC
+				LIMIT 1
+			)
 		`, p.Place, p.Payout, height, tournamentID, p.Player); err != nil {
 			return err
 		}

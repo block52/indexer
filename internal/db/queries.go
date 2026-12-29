@@ -415,7 +415,9 @@ func (db *DB) GetPlayerProfile(playerAddress string) (*models.PlayerProfile, err
 	// total_hands counts distinct hands the player posted or acted in
 	// (hand_number is NULL only on rows backfill couldn't match); buy-ins and
 	// cash-outs include tournament registrations, refunds and payouts, all in
-	// micro-USDC (indexer#26).
+	// micro-USDC (indexer#26). Session money counts only event-recorded rows:
+	// derived tournament sessions mirror tournament_entries, which is already
+	// added — summing both counted MTT money twice (indexer#39).
 	err := db.QueryRowContext(ctx, `
 		SELECT
 			a.total_hands,
@@ -430,8 +432,8 @@ func (db *DB) GetPlayerProfile(playerAddress string) (*models.PlayerProfile, err
 			(SELECT
 				COUNT(*) as session_count,
 				COUNT(DISTINCT game_id) as games_played,
-				COALESCE(SUM(buy_in_amount), 0) as total_buy_ins,
-				COALESCE(SUM(cash_out_amount), 0) as total_cash_outs,
+				COALESCE(SUM(buy_in_amount) FILTER (WHERE source = 'event'), 0) as total_buy_ins,
+				COALESCE(SUM(cash_out_amount) FILTER (WHERE source = 'event'), 0) as total_cash_outs,
 				COALESCE(AVG(NULLIF(leave_block - join_block, 0)), 0) as avg_session_length
 			FROM player_sessions
 			WHERE player_address = $1) s,
